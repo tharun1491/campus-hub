@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Assignment Hub – Order record, assignment and CBP work</title>
+<meta name="description" content="Handwritten and formatted academic work for VNR VJIET students. Order online with a fixed ₹10 delivery fee.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#f7f9fc;--card:#fff;--tx:#1a2238;--mu:#5d6785;--ink:#1d3fbf;--red:#d6403a;--ln:#d9e0f0;--ok:#16794c;--tint:#eef2ff}
+@media(prefers-color-scheme:dark){:root{--bg:#10141f;--card:#182033;--tx:#eaeefb;--mu:#9aa6c8;--ink:#8ea6ff;--red:#ff7d77;--ln:#2a3552;--ok:#5fd3a0;--tint:#212c4d}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--tx);background:var(--bg)
+ repeating-linear-gradient(to bottom,transparent 0,transparent 31px,var(--ln) 31px,var(--ln) 32px)}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 48px 28px;border-left:2px solid var(--red);min-height:100vh}
+h1{font:700 2.6rem/1.05 Caveat,"Segoe Print",cursive;color:var(--ink);margin:8px 0 6px}
+h2{font-size:1.05rem;margin:0 0 12px}
+.sub{color:var(--mu);margin:0 0 20px;max-width:46ch}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:16px;margin-bottom:16px}
+label{display:block;font-weight:600;font-size:.9rem;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:11px 12px;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:8px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+input[readonly]{opacity:.8}
+textarea{min-height:76px;resize:vertical}
+.hint{font-size:.85rem;color:var(--mu);margin:4px 0 0}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:12px 16px;cursor:pointer;background:var(--ink);color:#fff}
+@media(prefers-color-scheme:dark){button{color:#0b1020}}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+button.link{background:none;color:var(--red);padding:4px 6px;font-size:.85rem}
+button:disabled{opacity:.5;cursor:wait}
+.full{width:100%;margin-top:16px}
+.hide{display:none}
+.price{background:var(--tint);border:1px solid var(--ln);border-radius:8px;padding:10px 12px;margin-top:14px;font-size:.95rem}
+.price b{font-size:1.15rem}
+.item{border-top:1px dashed var(--ln);padding:12px 0}.item:first-child{border-top:0}
+.item b{display:block}.item .m{display:block;color:var(--mu);font-size:.88rem}
+.sum{display:flex;justify-content:space-between;padding:4px 0}
+.total{font-size:1.3rem;font-weight:700;border-top:2px solid var(--tx);margin-top:8px;padding-top:10px}
+.err{color:var(--red);font-weight:600;margin:10px 0 0}
+.done{text-align:center}.done .code{font:700 2.2rem Caveat,cursive;color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<noscript><p class="err">This page needs JavaScript. Open it in Chrome or another web browser.</p></noscript>
+<h1>Campus Assignment Hub</h1>
+<p class="sub">Neat handwritten and formatted academic work for VNR VJIET students. Fill in your work, see the price instantly, and place the order.</p>
+
+<div id="orderView">
+  <div class="card">
+    <h2>Your details</h2>
+    <label for="name">Full name</label>
+    <input id="name" autocomplete="name" placeholder="Your name">
+    <label for="mobile">Mobile number</label>
+    <input id="mobile" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit number">
+    <label for="branch">College branch</label>
+    <select id="branch"></select>
+  </div>
+
+  <div class="card">
+    <h2>Add your work</h2>
+    <label for="type">What do you need?</label>
+    <select id="type">
+      <option value="">Choose one</option>
+      <option value="assignment">Assignment</option>
+      <option value="record">Record</option>
+      <option value="cbp">CBP</option>
+    </select>
+
+    <div id="topicBox" class="hide">
+      <label for="topic">CBP topic</label>
+      <select id="topic"></select>
+      <input id="topicOther" class="hide" placeholder="Type your topic" style="margin-top:8px">
+    </div>
+
+    <div id="fileBox">
+      <label for="files" id="fileLabel">Upload file (PDF or photos)</label>
+      <input id="files" type="file" multiple accept="application/pdf,image/*">
+      <p class="hint" id="fileHint">Choose what you need above, then upload your file here.</p>
+    </div>
+
+    <label for="pages">Number of pages</label>
+    <input id="pages" type="number" min="1" max="500" inputmode="numeric" placeholder="Number of pages">
+    <p class="hint" id="pageHint">Enter how many pages you need written.</p>
+
+    <label for="subject">Subject</label>
+    <input id="subject" placeholder="e.g. Data Structures">
+
+    <label for="desc">Extra details (optional)</label>
+    <textarea id="desc" placeholder="Pen colour, margins, deadline, anything we should know"></textarea>
+
+    <div class="price" id="price"></div>
+    <p class="err hide" id="itemErr"></p>
+    <button class="ghost full" id="addBtn" type="button">Add to order</button>
+  </div>
+
+  <div class="card">
+    <h2>Your order</h2>
+    <div id="cart"><p class="hint">Nothing added yet.</p></div>
+    <div id="totals" class="hide">
+      <p class="hint">Delivery charge is a fixed ₹10 for each item.</p>
+      <div class="sum total"><span>Total</span><span id="grand">₹0</span></div>
+    </div>
+    <p class="err hide" id="orderErr"></p>
+    <button class="full" id="placeBtn" type="button" disabled>Place order</button>
+  </div>
+</div>
+
+<div id="doneView" class="card done hide">
+  <h2>Order placed</h2>
+  <div class="code" id="doneCode"></div>
+  <p class="sub" style="margin:8px auto">Save this order ID. We have your order and will contact you on your mobile number.</p>
+  <button class="full" type="button" onclick="location.reload()">Place another order</button>
+</div>
+</div>
+
+<script>
+/* ====== EDIT THESE ====== */
+const CFG = {
+  SUPABASE_URL: "YOUR_SUPABASE_URL",
+  SUPABASE_KEY: "YOUR_SUPABASE_ANON_KEY",
+  DELIVERY: 10,                                   // fixed per item
+  RATES: { assignment: 3, record: 4, cbp: 5 },    // ₹ per page
+  CBP_TOPICS: ["Topic 1", "Topic 2", "Topic 3"],
+  BRANCHES: ["CSE", "CSE (AI & ML)", "CSE (Data Science)", "CSE (Cyber Security)", "IT", "ECE", "EEE", "Mechanical", "Civil", "Automobile", "Other"]
+};
+/* ======================== */
+
+const $ = id => document.getElementById(id);
+const LABEL = { assignment: "Assignment", record: "Record", cbp: "CBP" };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const NOT_SET = CFG.SUPABASE_URL.startsWith("YOUR_") || CFG.SUPABASE_KEY.startsWith("YOUR_");
+let sb = null;
+try { if (window.supabase && !NOT_SET) sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY); }
+catch (e) { console.error("Supabase error", e); }
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+let cart = [];
+
+$("branch").innerHTML = '<option value="">Select your branch</option>' + CFG.BRANCHES.map(b => `<option>${esc(b)}</option>`).join("");
+$("topic").innerHTML = '<option value="">Select a topic</option>' + CFG.CBP_TOPICS.map(t => `<option>${esc(t)}</option>`).join("") + '<option value="__other">Other (type your own)</option>';
+
+const getTopic = () => $("topic").value === "__other" ? $("topicOther").value.trim() : $("topic").value;
+const rateOf = () => CFG.RATES[$("type").value] || 0;
+
+function updatePrice() {
+  const t = $("type").value, p = parseInt($("pages").value, 10), box = $("price");
+  if (!t) box.textContent = "Choose what you need to see the price.";
+  else if (!p || p < 1) box.textContent = "Enter the number of pages to see the price.";
+  else {
+    const work = p * rateOf();
+    box.innerHTML = `${p} pages × ₹${rateOf()} = ₹${work}<br>Delivery (fixed) = ₹${CFG.DELIVERY}<br><b>Item price: ₹${work + CFG.DELIVERY}</b>`;
+  }
+}
+
+$("type").addEventListener("change", () => {
+  const t = $("type").value, f = $("files");
+  $("topicBox").classList.toggle("hide", t !== "cbp");
+  $("fileBox").classList.toggle("hide", t === "cbp");
+  f.value = ""; $("pages").value = ""; $("itemErr").classList.add("hide");
+  $("pages").readOnly = false;
+  if (t === "assignment") {
+    f.accept = "application/pdf"; f.multiple = false;
+    $("fileLabel").textContent = "Upload PDF (optional)";
+    $("fileHint").textContent = "Upload your PDF to count pages automatically, or type the pages below.";
+    $("pageHint").textContent = "Enter the number of pages to be written.";
+  } else if (t === "record") {
+    f.accept = "application/pdf,image/*"; f.multiple = true;
+    $("fileLabel").textContent = "Upload PDF or photos (required)";
+    $("fileHint").textContent = "Send a PDF or clear photos of every page. Pages are counted for you.";
+    $("pages").readOnly = true;
+    $("pageHint").textContent = "Counted automatically from your upload.";
+  } else if (t === "cbp") {
+    $("pageHint").textContent = "Enter how many pages you need.";
+  }
+  updatePrice();
+});
+
+$("topic").addEventListener("change", () => $("topicOther").classList.toggle("hide", $("topic").value !== "__other"));
+$("pages").addEventListener("input", updatePrice);
+
+async function countPages(files) {
+  let n = 0;
+  for (const f of files) {
+    if (f.type === "application/pdf") {
+      if (!window.pdfjsLib) throw new Error("pdf.js missing");
+      const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+      n += pdf.numPages;
+    } else n += 1;
+  }
+  return n;
+}
+
+$("files").addEventListener("change", async () => {
+  const files = [...$("files").files];
+  if (!files.length) { if ($("type").value === "record") $("pages").value = ""; updatePrice(); return; }
+  $("pageHint").textContent = "Counting pages…";
+  try {
+    $("pages").value = await countPages(files);
+    $("pageHint").textContent = `${$("pages").value} page(s) found in your upload.`;
+  } catch {
+    $("pages").readOnly = false;
+    $("pageHint").textContent = "Could not count automatically. Please type the number of pages.";
+  }
+  updatePrice();
+});
+
+function showErr(id, msg) { const e = $(id); e.textContent = msg; e.classList.remove("hide"); }
+
+$("addBtn").addEventListener("click", () => {
+  const type = $("type").value, pages = parseInt($("pages").value, 10);
+  const subject = $("subject").value.trim(), topic = getTopic();
+  const files = type === "cbp" ? [] : [...$("files").files];
+  $("itemErr").classList.add("hide");
+  if (!type) return showErr("itemErr", "Choose what you need.");
+  if (type === "cbp" && !topic) return showErr("itemErr", "Select or type the CBP topic.");
+  if (type === "record" && !files.length) return showErr("itemErr", "Upload the PDF or photos for your record.");
+  if (!pages || pages < 1) return showErr("itemErr", "Enter the number of pages.");
+  if (!subject) return showErr("itemErr", "Enter the subject.");
+  const rate = rateOf();
+  cart.push({ type, topic: type === "cbp" ? topic : "", pages, subject, desc: $("desc").value.trim(),
+    files, rate, work: pages * rate, delivery: CFG.DELIVERY, price: pages * rate + CFG.DELIVERY });
+  ["files", "pages", "subject", "desc", "topicOther"].forEach(id => $(id).value = "");
+  $("topic").value = ""; $("topicOther").classList.add("hide");
+  $("type").value = ""; $("type").dispatchEvent(new Event("change"));
+  renderCart();
+});
+
+const grand = () => cart.reduce((s, i) => s + i.price, 0);
+
+function renderCart() {
+  $("cart").innerHTML = cart.length ? cart.map((i, k) => `
+    <div class="item">
+      <b>${LABEL[i.type]}${i.topic ? " – " + esc(i.topic) : ""} · ${esc(i.subject)}</b>
+      <span class="m">${i.pages} pages × ₹${i.rate} = ₹${i.work}${i.files.length ? " · " + i.files.length + " file(s)" : ""}</span>
+      ${i.desc ? `<span class="m">Note: ${esc(i.desc)}</span>` : ""}
+      <div class="sum"><span>Delivery (fixed)</span><span>₹${i.delivery}</span></div>
+      <div class="sum"><b>Item total</b><b>₹${i.price}</b></div>
+      <button class="link" data-rm="${k}" type="button">Remove</button>
+    </div>`).join("") : '<p class="hint">Nothing added yet.</p>';
+  $("totals").classList.toggle("hide", !cart.length);
+  $("grand").textContent = "₹" + grand();
+  $("placeBtn").disabled = !cart.length;
+}
+$("cart").addEventListener("click", e => {
+  const k = e.target.dataset.rm;
+  if (k !== undefined) { cart.splice(+k, 1); renderCart(); }
+});
+
+$("mobile").addEventListener("input", e => e.target.value = e.target.value.replace(/\D/g, ""));
+
+$("placeBtn").addEventListener("click", async () => {
+  $("orderErr").classList.add("hide");
+  const name = $("name").value.trim(), mobile = $("mobile").value.trim(), branch = $("branch").value;
+  if (name.length < 2) return showErr("orderErr", "Enter your name.");
+  if (!/^[6-9]\d{9}$/.test(mobile)) return showErr("orderErr", "Enter a valid 10-digit mobile number.");
+  if (!branch) return showErr("orderErr", "Select your college branch.");
+  if (!sb) return showErr("orderErr", NOT_SET ? "Setup needed: add your Supabase URL and key in index.html." : "Ordering is not available right now. Please try again later.");
+
+  const btn = $("placeBtn"); btn.disabled = true; btn.textContent = "Placing order…";
+  const code = "CAH-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+  try {
+    const items = [];
+    for (let i = 0; i < cart.length; i++) {
+      const c = cart[i], paths = [];
+      for (let j = 0; j < c.files.length; j++) {
+        const path = `${code}/${i + 1}_${j + 1}_${c.files[j].name.replace(/[^\w.\-]/g, "_")}`;
+        const { error } = await sb.storage.from("uploads").upload(path, c.files[j]);
+        if (error) throw error;
+        paths.push(path);
+      }
+      items.push({ type: c.type, topic: c.topic, pages: c.pages, subject: c.subject, desc: c.desc, branch, rate: c.rate, delivery: c.delivery, price: c.price, files: paths });
+    }
+    const { error } = await sb.from("orders").insert({ order_code: code, name, mobile, items, total: grand() });
+    if (error) throw error;
+    $("doneCode").textContent = code;
+    $("orderView").classList.add("hide"); $("doneView").classList.remove("hide");
+    window.scrollTo(0, 0);
+  } catch (e) {
+    console.error(e);
+    showErr("orderErr", "Could not place the order. Check your internet connection and try again.");
+    btn.disabled = false; btn.textContent = "Place order";
+  }
+});
+
+updatePrice();
+</script>
+</body>
+</html>
