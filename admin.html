@@ -1,0 +1,766 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin - Campus Assignment Hub</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --bg:#f7f9fc;
+  --card:#fff;
+  --tx:#1a2238;
+  --mu:#5d6785;
+  --ink:#1d3fbf;
+  --red:#d6403a;
+  --ln:#d9e0f0;
+  --ok:#16794c;
+}
+@media(prefers-color-scheme:dark) {
+  :root {
+    --bg:#10141f;
+    --card:#182033;
+    --tx:#eaeefb;
+    --mu:#9aa6c8;
+    --ink:#8ea6ff;
+    --red:#ff7d77;
+    --ln:#2a3552;
+    --ok:#5fd3a0;
+  }
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--tx);
+  background:var(--bg);
+}
+.wrap {
+  max-width:720px;
+  margin:auto;
+  padding:20px 16px 48px;
+}
+h1 {font-size:1.4rem;margin:0}
+.card {
+  background:var(--card);
+  border:1px solid var(--ln);
+  border-radius:12px;
+  padding:16px;
+  margin-bottom:14px;
+}
+label {
+  display:block;
+  font-weight:600;
+  font-size:.9rem;
+  margin:12px 0 4px;
+}
+input {
+  width:100%;
+  padding:12px;
+  font:inherit;
+  color:var(--tx);
+  background:var(--bg);
+  border:1px solid var(--ln);
+  border-radius:8px;
+}
+button {
+  font:inherit;
+  font-weight:600;
+  border:0;
+  border-radius:8px;
+  padding:10px 14px;
+  cursor:pointer;
+  background:var(--ink);
+  color:white;
+}
+button:disabled {opacity:.5;cursor:not-allowed}
+button.ghost {
+  background:transparent;
+  color:var(--ink);
+  border:1px solid var(--ink);
+}
+.top {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:16px;
+}
+.tabs {
+  display:flex;
+  gap:8px;
+  margin-bottom:14px;
+}
+.tabs button {flex:1}
+.tabs button:not(.on) {
+  background:transparent;
+  color:var(--tx);
+  border:1px solid var(--ln);
+}
+.head {
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.code {font-weight:700;color:var(--ink)}
+.m {color:var(--mu);font-size:.88rem}
+.it {
+  border-top:1px dashed var(--ln);
+  padding:8px 0;
+  font-size:.95rem;
+}
+.tot {font-weight:700;font-size:1.1rem}
+.acts {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:10px;
+}
+a.btn {
+  display:inline-block;
+  padding:10px 14px;
+  border:1px solid var(--ink);
+  border-radius:8px;
+  color:var(--ink);
+  text-decoration:none;
+  font-weight:600;
+}
+.err {color:var(--red);font-weight:600}
+.success {color:var(--ok);font-weight:600}
+.hide {display:none}
+a {color:var(--ink)}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+  <!-- LOGIN PAGE -->
+  <div id="loginView" class="card">
+    <h1>Campus Assignment Hub</h1>
+    <p class="m">Administrator Login</p>
+
+    <form id="loginForm">
+
+      <label for="username">Username</label>
+      <input
+        id="username"
+        autocomplete="username"
+        placeholder="Enter username"
+        required
+      >
+
+      <label for="password">Password</label>
+      <input
+        id="password"
+        type="password"
+        autocomplete="current-password"
+        placeholder="Enter password"
+        required
+      >
+
+      <p id="loginError" class="err hide"></p>
+
+      <button id="loginButton" type="submit">
+        Login
+      </button>
+
+    </form>
+  </div>
+
+  <!-- ADMIN DASHBOARD -->
+  <div id="appView" class="hide">
+
+    <div class="top">
+      <div>
+        <h1>Admin Dashboard</h1>
+        <span class="m">Welcome, tharun_admin</span>
+      </div>
+
+      <div>
+        <button class="ghost" id="refresh" type="button">
+          Refresh
+        </button>
+
+        <button class="ghost" id="logout" type="button">
+          Logout
+        </button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button id="tabReceived" class="on" type="button">
+        Received
+      </button>
+
+      <button id="tabCompleted" type="button">
+        Completed
+      </button>
+    </div>
+
+    <div id="list">
+      <p class="m">Loading orders...</p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+
+/* ===================================
+   SUPABASE PROJECT CONFIGURATION
+=================================== */
+
+const SUPABASE_URL =
+  "https://mlepodcyjtjqofviespr.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_GpjjVsZz8ZrHxLhCU8vI8w_ZXqNs9k";
+
+const ADMIN_EMAIL =
+  "gamalapatianjamma@gmail.com";
+
+const ADMIN_USERNAME =
+  "tharun_admin";
+
+const ADMIN_USER_ID =
+  "e08c3891-0e28-4c64-b0fc-59b2522fbf28";
+
+const sb = supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+let tab = "received";
+let orders = [];
+let isAdmin = false;
+let loading = false;
+
+
+/* ===================================
+   ADMIN VERIFICATION
+=================================== */
+
+async function verifyAdmin() {
+
+  const {
+    data: { user },
+    error: authError
+  } = await sb.auth.getUser();
+
+  if (authError || !user) {
+    return false;
+  }
+
+  // Verify the exact administrator account.
+  if (user.id !== ADMIN_USER_ID) {
+    return false;
+  }
+
+  const { data, error } = await sb
+    .from("admin_profiles")
+    .select("username, role")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (error || !data) {
+    return false;
+  }
+
+  return (
+    data.username === ADMIN_USERNAME &&
+    data.role === "admin"
+  );
+}
+
+
+/* ===================================
+   SHOW LOGIN OR DASHBOARD
+=================================== */
+
+function showLogin() {
+
+  isAdmin = false;
+
+  $("loginView").classList.remove("hide");
+  $("appView").classList.add("hide");
+}
+
+function showDashboard() {
+
+  $("loginView").classList.add("hide");
+  $("appView").classList.remove("hide");
+
+  loadOrders();
+}
+
+
+/* ===================================
+   LOGIN
+=================================== */
+
+$("loginForm").addEventListener("submit", async event => {
+
+  event.preventDefault();
+
+  const username = $("username").value.trim();
+  const password = $("password").value;
+
+  $("loginError").classList.add("hide");
+
+  if (username !== ADMIN_USERNAME) {
+
+    $("loginError").textContent =
+      "Invalid username or password.";
+
+    $("loginError").classList.remove("hide");
+    return;
+  }
+
+  $("loginButton").disabled = true;
+  $("loginButton").textContent = "Logging in...";
+
+  try {
+
+    const { error } = await sb.auth.signInWithPassword({
+      email: ADMIN_EMAIL,
+      password: password
+    });
+
+    if (error) {
+      throw new Error("Invalid username or password.");
+    }
+
+    const allowed = await verifyAdmin();
+
+    if (!allowed) {
+
+      await sb.auth.signOut();
+
+      throw new Error(
+        "This account is not authorized as administrator."
+      );
+    }
+
+    $("password").value = "";
+
+    isAdmin = true;
+    showDashboard();
+
+  } catch (error) {
+
+    $("loginError").textContent = error.message;
+    $("loginError").classList.remove("hide");
+
+  } finally {
+
+    $("loginButton").disabled = false;
+    $("loginButton").textContent = "Login";
+
+  }
+
+});
+
+
+/* ===================================
+   INITIAL SESSION CHECK
+=================================== */
+
+async function init() {
+
+  const {
+    data: { session },
+    error
+  } = await sb.auth.getSession();
+
+  if (error || !session) {
+    showLogin();
+    return;
+  }
+
+  const allowed = await verifyAdmin();
+
+  if (!allowed) {
+
+    await sb.auth.signOut();
+    showLogin();
+    return;
+  }
+
+  isAdmin = true;
+  showDashboard();
+}
+
+
+/* ===================================
+   LOGOUT
+=================================== */
+
+$("logout").addEventListener("click", async () => {
+
+  await sb.auth.signOut();
+
+  orders = [];
+  isAdmin = false;
+
+  showLogin();
+
+});
+
+
+/* ===================================
+   LOAD CUSTOMER ORDERS
+=================================== */
+
+async function loadOrders() {
+
+  if (!isAdmin || loading) return;
+
+  loading = true;
+
+  $("list").innerHTML =
+    '<p class="m">Loading orders...</p>';
+
+  $("refresh").disabled = true;
+
+  try {
+
+    const { data, error } = await sb
+      .from("orders")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    orders = data || [];
+
+    renderOrders();
+
+  } catch (error) {
+
+    console.error(error);
+
+    $("list").innerHTML =
+      '<p class="err">Could not load orders. Check your database permissions and table structure.</p>';
+
+  } finally {
+
+    loading = false;
+    $("refresh").disabled = false;
+
+  }
+
+}
+
+
+/* ===================================
+   SAFE HTML TEXT
+=================================== */
+
+function esc(value) {
+
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    character => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[character])
+  );
+
+}
+
+const LABEL = {
+  assignment: "Assignment",
+  record: "Record",
+  cbp: "CBP"
+};
+
+
+/* ===================================
+   RENDER ORDERS
+=================================== */
+
+function renderOrders() {
+
+  const received = orders.filter(
+    order => order.status === "received"
+  );
+
+  const completed = orders.filter(
+    order => order.status === "completed"
+  );
+
+  $("tabReceived").textContent =
+    `Received (${received.length})`;
+
+  $("tabCompleted").textContent =
+    `Completed (${completed.length})`;
+
+  $("tabReceived").classList.toggle(
+    "on", tab === "received"
+  );
+
+  $("tabCompleted").classList.toggle(
+    "on", tab === "completed"
+  );
+
+  const rows =
+    tab === "received" ? received : completed;
+
+  if (!rows.length) {
+
+    $("list").innerHTML =
+      `<p class="m">No ${tab} orders.</p>`;
+
+    return;
+  }
+
+  $("list").innerHTML = rows.map(order => {
+
+    const items = Array.isArray(order.items)
+      ? order.items : [];
+
+    const whatsappNumber =
+      String(order.mobile || "").replace(/\D/g, "");
+
+    return `
+
+      <div class="card">
+
+        <div class="head">
+
+          <span class="code">
+            ${esc(order.order_code)}
+          </span>
+
+          <span class="m">
+            ${esc(
+              new Date(order.created_at)
+              .toLocaleString("en-IN")
+            )}
+          </span>
+
+        </div>
+
+        <div>
+          <b>${esc(order.name)}</b>
+          ·
+          <a href="tel:${esc(order.mobile)}">
+            ${esc(order.mobile)}
+          </a>
+        </div>
+
+        ${items.map(item => `
+
+          <div class="it">
+
+            <b>
+              ${esc(LABEL[item.type] || item.type)}
+              ${item.topic
+                ? " – " + esc(item.topic)
+                : ""}
+            </b>
+
+            · ${esc(item.subject)}
+
+            <br>
+
+            <span class="m">
+
+              ${esc(item.pages)} pages
+              · ₹${esc(item.price)}
+              incl. ₹${esc(item.delivery)} delivery
+
+              ${item.desc
+                ? " · Note: " + esc(item.desc)
+                : ""}
+
+            </span>
+
+            ${(Array.isArray(item.files)
+              ? item.files : []
+            ).map(file => `
+
+              <br>
+
+              <a href="#"
+                 data-file="${esc(file)}">
+
+                ${esc(String(file).split("/").pop())}
+
+              </a>
+
+            `).join("")}
+
+          </div>
+
+        `).join("")}
+
+        <div class="tot">
+          Total ₹${esc(order.total)}
+        </div>
+
+        <div class="acts">
+
+          <a class="btn"
+             target="_blank"
+             rel="noopener"
+             href="https://wa.me/${whatsappNumber}">
+
+             WhatsApp customer
+
+          </a>
+
+          <button
+            data-id="${esc(order.id)}"
+            data-to="${
+              order.status === "received"
+                ? "completed"
+                : "received"
+            }"
+            type="button">
+
+            ${
+              order.status === "received"
+                ? "Mark completed"
+                : "Move back to received"
+            }
+
+          </button>
+
+        </div>
+
+      </div>
+
+    `;
+
+  }).join("");
+
+}
+
+
+/* ===================================
+   TAB CONTROLS
+=================================== */
+
+$("tabReceived").addEventListener("click", () => {
+
+  tab = "received";
+  renderOrders();
+
+});
+
+$("tabCompleted").addEventListener("click", () => {
+
+  tab = "completed";
+  renderOrders();
+
+});
+
+$("refresh").addEventListener(
+  "click", loadOrders
+);
+
+
+/* ===================================
+   FILE ACCESS AND ORDER UPDATES
+=================================== */
+
+$("list").addEventListener("click", async event => {
+
+  const target = event.target;
+
+  if (!isAdmin) return;
+
+  // Open private uploaded files.
+  if (target.dataset.file) {
+
+    event.preventDefault();
+
+    const { data, error } = await sb.storage
+      .from("uploads")
+      .createSignedUrl(target.dataset.file, 3600);
+
+    if (error || !data?.signedUrl) {
+
+      alert("Could not open the uploaded file.");
+      return;
+
+    }
+
+    window.open(
+      data.signedUrl,
+      "_blank",
+      "noopener"
+    );
+
+    return;
+  }
+
+  // Update order status.
+  if (target.dataset.id) {
+
+    target.disabled = true;
+
+    const { error } = await sb
+      .from("orders")
+      .update({
+        status: target.dataset.to
+      })
+      .eq("id", target.dataset.id);
+
+    if (error) {
+
+      alert(
+        "Could not update the order. Check database permissions."
+      );
+
+      target.disabled = false;
+      return;
+
+    }
+
+    await loadOrders();
+
+  }
+
+});
+
+
+/* ===================================
+   AUTHENTICATION STATE
+=================================== */
+
+sb.auth.onAuthStateChange((event) => {
+
+  if (event === "SIGNED_OUT") {
+
+    isAdmin = false;
+    orders = [];
+
+    showLogin();
+
+  }
+
+});
+
+
+/* START APPLICATION */
+init();
+
+</script>
+
+</body>
+  </html>
+  
