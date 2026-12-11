@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Dashboard | Campus Assignment Hub</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{
+  margin:0;background:#101827;color:white;
+  font-family:Arial,sans-serif;padding:20px
+}
+header{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:10px;flex-wrap:wrap
+}
+button{
+  background:#dc4545;color:white;border:0;
+  padding:11px 17px;border-radius:8px
+}
+.card{
+  background:#1c293b;padding:22px;
+  border-radius:14px;margin-top:25px
+}
+.muted{color:#aab6c8}
+</style>
+</head>
+<body>
+
+<header>
+  <h2>Campus Assignment Hub</h2>
+  <button id="logout">Logout</button>
+</header>
+
+<div class="card">
+  <h1>Welcome, <span id="adminName">Admin</span></h1>
+  <p class="muted">Your private administration dashboard.</p>
+  <p>Account status: <strong>Authenticated</strong></p>
+</div>
+
+<div class="card">
+  <h2>Order Management</h2>
+  <p class="muted">Your order management features will be connected next.</p>
+</div>
+
+<div class="card">
+  <h2>Payment Management</h2>
+  <p class="muted">Your payment tracking features will be connected next.</p>
+</div>
+
+<script>
+const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+
+const client = supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+async function checkAdmin() {
+  const { data: { user }, error } = await client.auth.getUser();
+
+  if (error || !user) {
+    window.location.replace("admin.html");
+    return;
+  }
+
+  const { data: profile, error: profileError } = await client
+    .from("admin_profiles")
+    .select("username, role")
+    .eq("user_id", user.id)
+    .eq("role", "admin")
+    .maybeSingle();
+
+  if (profileError || !profile) {
+    await client.auth.signOut();
+    window.location.replace("admin.html");
+    return;
+  }
+
+  document.getElementById("adminName").textContent =
+    profile.username;
+}
+
+document.getElementById("logout").addEventListener("click", async () => {
+  await client.auth.signOut();
+  window.location.replace("admin.html");
+});
+
+checkAdmin();
+</script>
+
+</body>
+</html>
